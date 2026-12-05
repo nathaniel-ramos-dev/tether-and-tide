@@ -7,6 +7,7 @@ WINDOW_WIDTH :: 800
 WINDOW_HEIGHT :: 600
 
 GRAVITY :: 1000
+RESPAWN_POINT :: rl.Vector2{ 375, 334 }
 
 Player :: struct {
   position: rl.Vector2,
@@ -79,7 +80,9 @@ main :: proc() {
       player.velocity.x = 0
     }
 
+    last_player_pos := player.position
     player.position.x += player.velocity.x * dt
+
 
     if rl.IsKeyPressed(rl.KeyboardKey.SPACE) && player.on_ground {
       player.velocity.y = -player.jump_force
@@ -91,13 +94,23 @@ main :: proc() {
       player.position.y += player.velocity.y * dt
     }
 
+    playerRect := rl.Rectangle{ 
+      player.position.x, player.position.y,
+      player.size.x, player.size.y
+    }
+
     if !player.on_ground &&
       player.velocity.y >= 0 &&
-      player.position.y >= GROUND_LEVEL {
-        player.position.y = GROUND_LEVEL
+      rl.CheckCollisionRecs(playerRect, ground) {
+        player.position.y = ground.y - player.size.y
         player.velocity.y = 0
         player.on_ground = true
       }
+
+
+    if player.position.y >= 600 {
+      player.position = RESPAWN_POINT
+    }
 
     cam.target = player.position
     // Draw
