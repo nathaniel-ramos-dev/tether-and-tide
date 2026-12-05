@@ -83,33 +83,57 @@ main :: proc() {
     last_player_pos := player.position
     player.position.x += player.velocity.x * dt
 
+        // Is the player still standing on this platform?
+    player_bottom := player.position.y + player.size.y
 
-    if rl.IsKeyPressed(rl.KeyboardKey.SPACE) && player.on_ground {
-      player.velocity.y = -player.jump_force
-      player.on_ground = false
-    }
+    overlaps_x := player.position.x + player.size.x > ground.x &&
+                  player.position.x < ground.x + ground.width
 
-    if !player.on_ground {
-      player.velocity.y += GRAVITY * dt
-      player.position.y += player.velocity.y * dt
-    }
+    near_ground_top := player_bottom >= ground.y - 1.0 &&
+                       player_bottom <= ground.y + 1.0
 
-    playerRect := rl.Rectangle{ 
-      player.position.x, player.position.y,
-      player.size.x, player.size.y
-    }
-
-    if !player.on_ground &&
-      player.velocity.y >= 0 &&
-      rl.CheckCollisionRecs(playerRect, ground) {
+    if overlaps_x && near_ground_top && player.velocity.y >= 0 {
         player.position.y = ground.y - player.size.y
         player.velocity.y = 0
         player.on_ground = true
-      }
+    } else {
+        player.on_ground = false
+    }
+
+    // A jump sets upward velocity once.
+    if rl.IsKeyPressed(rl.KeyboardKey.SPACE) && player.on_ground {
+        player.velocity.y = -player.jump_force
+        player.on_ground = false
+    }
+
+    // Save the feet position before moving vertically, so we can detect
+    // crossing the platform top this frame.
+    previous_bottom := player.position.y + player.size.y
+
+    if !player.on_ground {
+        player.velocity.y += GRAVITY * dt
+        player.position.y += player.velocity.y * dt
+    }
+
+    player_bottom = player.position.y + player.size.y
+
+    // Land only while descending, and only if the player's feet crossed
+    // the platform top while their horizontal span overlaps it.
+    if !player.on_ground &&
+       player.velocity.y >= 0 &&
+       overlaps_x &&
+       previous_bottom <= ground.y &&
+       player_bottom >= ground.y {
+        player.position.y = ground.y - player.size.y
+        player.velocity.y = 0
+        player.on_ground = true
+    }
 
 
     if player.position.y >= 600 {
       player.position = RESPAWN_POINT
+      player.velocity = rl.Vector2(0)
+      player.on_ground = true
     }
 
     cam.target = player.position
