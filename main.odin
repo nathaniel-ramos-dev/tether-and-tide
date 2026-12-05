@@ -1,17 +1,19 @@
 package main
 
-import "core:crypto/blake2b"
 import rl "vendor:raylib"
 
 PROGRAM_NAME :: "Tether And Tide"
 WINDOW_WIDTH :: 800
 WINDOW_HEIGHT :: 600
 
+GRAVITY :: 20
+
 Player :: struct {
   position: rl.Vector2,
   size: rl.Vector2,
   move_spd: f32,
   velocity: rl.Vector2,
+  on_ground: bool,
 }
 
 main :: proc() {
@@ -34,7 +36,8 @@ main :: proc() {
     rl.Vector2 { WINDOW_WIDTH / 2.0, WINDOW_HEIGHT / 2.0 },
     rl.Vector2 { 16, 16 },
     200.0,
-    rl.Vector2 { 0.0, 0.0 }
+    rl.Vector2 { 0.0, 0.0 },
+    false
   }
 
   groundXOffset := 120.0
@@ -44,6 +47,8 @@ main :: proc() {
     f32(WINDOW_HEIGHT / 2.0 + groundYOffset),
     900, 80,
   }
+
+  GROUND_LEVEL := f32(WINDOW_HEIGHT / 2 + groundYOffset) - player.size.y 
 
   for !rl.WindowShouldClose() {
     // Update
@@ -71,6 +76,21 @@ main :: proc() {
 
     player.position += player.velocity * dt
 
+    if player.position.y > GROUND_LEVEL && player.on_ground == false {
+      player.velocity.y += GRAVITY * dt
+      player.position.y += player.velocity.y
+    }
+
+    if player.position.y + player.size.y <= GROUND_LEVEL {
+      player.on_ground = true
+    }
+
+    if player.on_ground {
+      player.position.y = GROUND_LEVEL
+      player.velocity = rl.Vector2(0)
+    }
+
+
     cam.target = player.position
     // Draw
     rl.BeginDrawing()
@@ -81,6 +101,7 @@ main :: proc() {
     rl.DrawRectangleV(player.position, player.size, rl.WHITE)
     rl.EndMode2D()
 
+    rl.DrawText(rl.TextFormat("%f %f", player.position.x, player.position.y), 10, 10, 12, rl.WHITE)
     rl.EndDrawing()
   }
 }
