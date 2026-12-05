@@ -65,13 +65,14 @@ main :: proc() {
       cam.zoom = 0.8
     }
 
-    player.velocity = rl.Vector2(0)
 
     if rl.IsKeyDown(rl.KeyboardKey.A) | rl.IsKeyDown(rl.KeyboardKey.LEFT) {
       player.velocity.x -= player.move_spd
     }
-    if rl.IsKeyDown(rl.KeyboardKey.D) | rl.IsKeyDown(rl.KeyboardKey.RIGHT) {
+    else if rl.IsKeyDown(rl.KeyboardKey.D) | rl.IsKeyDown(rl.KeyboardKey.RIGHT) {
       player.velocity.x += player.move_spd
+    } else {
+      player.velocity.x = 0
     }
 
     player.position += player.velocity * dt
@@ -101,7 +102,7 @@ main :: proc() {
     rl.DrawRectangleV(player.position, player.size, rl.WHITE)
     rl.EndMode2D()
 
-    rl.DrawText(rl.TextFormat("%f %f", player.position.x, player.position.y), 10, 10, 12, rl.WHITE)
+    rl.DrawText(rl.TextFormat("%d %d", i32(player.position.x), i32(player.position.y)), 10, 10, 20, rl.WHITE)
     rl.EndDrawing()
   }
 }
