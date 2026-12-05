@@ -22,6 +22,14 @@ main :: proc() {
 
 
   // Init
+
+  cam := rl.Camera2D{
+    rl.Vector2{ WINDOW_WIDTH / 2.0, WINDOW_HEIGHT / 2.0 },
+    rl.Vector2{ 0.0, 0.0 },
+    0.0,
+    1.0
+  }
+
   player := Player{
     rl.Vector2 { WINDOW_WIDTH / 2.0, WINDOW_HEIGHT / 2.0 },
     rl.Vector2 { 16, 16 },
@@ -29,11 +37,12 @@ main :: proc() {
     rl.Vector2 { 0.0, 0.0 }
   }
 
-  cam := rl.Camera2D{
-    rl.Vector2{ WINDOW_WIDTH / 2.0, WINDOW_HEIGHT / 2.0 },
-    rl.Vector2{ 0.0, 0.0 },
-    0.0,
-    1.0
+  groundXOffset := 120.0
+  groundYOffset := 50.0
+  ground := rl.Rectangle {
+    f32(WINDOW_WIDTH / 2.0 - groundXOffset),
+    f32(WINDOW_HEIGHT / 2.0 + groundYOffset),
+    900, 80,
   }
 
   for !rl.WindowShouldClose() {
@@ -43,6 +52,12 @@ main :: proc() {
     cam.zoom += rl.GetMouseWheelMove() * 0.1
     if cam.zoom < 0.1 {
       cam.zoom = 0.1
+    }
+
+    if cam.zoom > 2.0 {
+      cam.zoom = 2.0
+    } else if cam.zoom < 0.8 {
+      cam.zoom = 0.8
     }
 
     player.velocity = rl.Vector2(0)
@@ -62,6 +77,7 @@ main :: proc() {
     rl.ClearBackground(rl.BLACK)
   
     rl.BeginMode2D(cam)
+    rl.DrawRectangleRec(ground, rl.GRAY)
     rl.DrawRectangleV(player.position, player.size, rl.WHITE)
     rl.EndMode2D()
 
