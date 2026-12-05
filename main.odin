@@ -6,7 +6,7 @@ PROGRAM_NAME :: "Tether And Tide"
 WINDOW_WIDTH :: 800
 WINDOW_HEIGHT :: 600
 
-GRAVITY :: 20
+GRAVITY :: 1000
 
 Player :: struct {
   position: rl.Vector2,
@@ -14,6 +14,8 @@ Player :: struct {
   move_spd: f32,
   velocity: rl.Vector2,
   on_ground: bool,
+  is_jumping: bool,
+  jump_force: f32,
 }
 
 main :: proc() {
@@ -35,9 +37,11 @@ main :: proc() {
   player := Player{
     rl.Vector2 { WINDOW_WIDTH / 2.0, WINDOW_HEIGHT / 2.0 },
     rl.Vector2 { 16, 16 },
-    200.0,
+    10.0,
     rl.Vector2 { 0.0, 0.0 },
-    false
+    false, 
+    false,
+    500.0
   }
 
   groundXOffset := 120.0
@@ -75,22 +79,25 @@ main :: proc() {
       player.velocity.x = 0
     }
 
-    player.position += player.velocity * dt
+    player.position.x += player.velocity.x * dt
 
-    if player.position.y > GROUND_LEVEL && player.on_ground == false {
+    if rl.IsKeyPressed(rl.KeyboardKey.SPACE) && player.on_ground {
+      player.velocity.y = -player.jump_force
+      player.on_ground = false
+    }
+
+    if !player.on_ground {
       player.velocity.y += GRAVITY * dt
-      player.position.y += player.velocity.y
+      player.position.y += player.velocity.y * dt
     }
 
-    if player.position.y + player.size.y <= GROUND_LEVEL {
-      player.on_ground = true
-    }
-
-    if player.on_ground {
-      player.position.y = GROUND_LEVEL
-      player.velocity = rl.Vector2(0)
-    }
-
+    if !player.on_ground &&
+      player.velocity.y >= 0 &&
+      player.position.y >= GROUND_LEVEL {
+        player.position.y = GROUND_LEVEL
+        player.velocity.y = 0
+        player.on_ground = true
+      }
 
     cam.target = player.position
     // Draw
