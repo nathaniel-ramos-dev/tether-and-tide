@@ -31,6 +31,9 @@ Tile :: enum {
 }
 
 MapData :: struct {
+  width: f32,
+  height: f32,
+  tileSize: f32,
   platforms: [dynamic]Platform,
   objects: [dynamic]Object,
   tiles: [dynamic][dynamic]Tile
@@ -100,7 +103,10 @@ level_load :: proc(level_file: string) -> MapData {
   map_data := MapData{
     platforms = make([dynamic]Platform),
     objects = make([dynamic]Object),
-    tiles = make([dynamic][dynamic]Tile, 0)
+    tiles = make([dynamic][dynamic]Tile, 0),
+    width = f32(gridWidth),
+    height = f32(gridHeight),
+    tileSize = f32(tileSize),
   }
 
   // Build tiles
