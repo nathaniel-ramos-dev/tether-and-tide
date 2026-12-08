@@ -4,10 +4,10 @@ package main
 import "core:fmt"
 import rl "vendor:raylib"
 
+// Global variables
 PROGRAM_NAME :: "Tether And Tide"
 WINDOW_WIDTH :: 800
 WINDOW_HEIGHT :: 600
-
 GRAVITY :: 930.0
 RESPAWN_POINT :: rl.Vector2{375, 334}
 
@@ -27,6 +27,9 @@ main :: proc() {
 
     rl.SetTargetFPS(60)
 
+    // Initialization
+
+    // Load and create a camera 2d
     cam := rl.Camera2D{
         rl.Vector2{WINDOW_WIDTH / 2.0, WINDOW_HEIGHT / 2.0},
         rl.Vector2{0.0, 0.0},
@@ -34,6 +37,7 @@ main :: proc() {
         1.0,
     }
 
+    // Initialize player
     player := Player{
         rl.Vector2{WINDOW_WIDTH / 2.0, WINDOW_HEIGHT / 2.0},
         rl.Vector2{32, 32},
@@ -44,6 +48,7 @@ main :: proc() {
         500.0,
     }
 
+    // Load a initial map data
     map_data := level_load("assets/level1.json")
 
     for !rl.WindowShouldClose() {
@@ -78,6 +83,7 @@ main :: proc() {
         current_left := player.position.x
         current_right := player.position.x + player.size.x
 
+        // Initiate checking for horizontal collision with the player and tiles.
         for row, y in map_data.tiles {
             for tile, x in map_data.tiles[y] {
                 if tile != .SOLID {
@@ -155,6 +161,7 @@ main :: proc() {
         current_top := player.position.y
         current_bottom := player.position.y + player.size.y
 
+        // Initiate checking for vertical collision with the player and tiles.
         for row, y in map_data.tiles {
             for tile, x in map_data.tiles[y] {
                 if tile != .SOLID {
@@ -265,4 +272,3 @@ main :: proc() {
         rl.EndDrawing()
     }
 }
-
