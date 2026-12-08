@@ -21,6 +21,78 @@ Player :: struct {
     jump_force: f32,
 }
 
+draw_platforms :: proc(map_data: MapData) {
+	for platform in map_data.platforms {
+		platform_rect := rl.Rectangle{
+			x = platform.x * map_data.tileSize,
+			y = platform.y * map_data.tileSize,
+			width = platform.width,
+			height = 60
+		}
+		platform_color := rl.WHITE
+
+		switch platform.type {
+		case .GROUND:
+			platform_color = rl.BROWN
+		case .STATIC:
+			platform_color = rl.BLUE
+		case .MOVING:
+			platform_color = rl.RED
+		case .GAP_BRIDGE:
+			platform_color = rl.DARKBROWN
+		}
+
+		rl.DrawRectangleRec(platform_rect, platform_color)
+	}
+}
+
+draw_objects :: proc(map_data: MapData) {
+	for obj in map_data.objects {
+		obj_rect := rl.Rectangle{
+			x = obj.x * map_data.tileSize,
+			y = obj.y * map_data.tileSize,
+			width = map_data.tileSize,
+			height = map_data.tileSize
+		}
+		obj_color := rl.WHITE
+
+		switch obj.type {
+		case .START:
+			obj_color = rl.GREEN
+		case .EXIT:
+			obj_color = rl.BLUE
+		case .COLLECTIBLE:
+			obj_color = rl.YELLOW
+		case .HAZARD:
+			obj_color = rl.RED
+		case .CHECKPOINT:
+			obj_color = rl.BROWN
+		}
+
+		if obj.type == .COLLECTIBLE {
+			rl.DrawCircle(i32(obj_rect.x), i32(obj_rect.y), 10, obj_color)
+		} else if obj.type == .HAZARD {
+			v1 := rl.Vector2 {
+				obj_rect.x + obj_rect.width / 2,
+				obj_rect.y
+			}
+
+			v2 := rl.Vector2 {
+				obj_rect.x,
+				obj_rect.y + obj_rect.height
+			}
+			v3 := rl.Vector2 {
+				obj_rect.x + obj_rect.width,
+				obj_rect.y + obj_rect.height
+			}
+
+			rl.DrawTriangle(v1, v2, v3, obj_color)
+		} else {
+			rl.DrawRectangleRec(obj_rect, obj_color)
+		}
+	}
+}
+
 main :: proc() {
     rl.InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, PROGRAM_NAME)
     defer rl.CloseWindow()
@@ -233,6 +305,10 @@ main :: proc() {
         rl.ClearBackground(rl.BLACK)
 
         rl.BeginMode2D(cam)
+
+        draw_objects(map_data)
+
+        draw_platforms(map_data)
 
         for row, y in map_data.tiles {
             for tile, x in map_data.tiles[y] {

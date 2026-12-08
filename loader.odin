@@ -57,13 +57,13 @@ load_data :: proc(json_path: string) -> json.Value {
   delete(data)
 
   return json_data
-  
+
 }
 
-build_platforms :: proc(raw_array_data: json.Array) -> [dynamic]Platform {
+build_platforms :: proc(raw_platforms: json.Array) -> [dynamic]Platform {
   platforms := make([dynamic]Platform, 0)
-  for i := 0; i < len(raw_array_data); i+=1 {
-    platform := raw_array_data[i]
+  for i := 0; i < len(raw_platforms); i+=1 {
+    platform := raw_platforms[i]
 
     p := platform.(json.Object)
     px := p["x"].(json.Float)
@@ -78,9 +78,34 @@ build_platforms :: proc(raw_array_data: json.Array) -> [dynamic]Platform {
     } else {
       fmt.eprintln("Failed to parse enum:", platformType)
     }
-  
+
   }
     return platforms
+}
+
+build_objects :: proc(raw_objects : json.Array) -> [dynamic]Object {
+	objects := make([dynamic]Object, 0)
+
+	for i := 0; i < len(raw_objects); i+=1 {
+		object := raw_objects[i]
+
+		o := object.(json.Object)
+		ox := o["x"].(json.Float)
+		oy := o["y"].(json.Float)
+
+		objectType := strings.to_upper(o["type"].(json.String))
+	    if strings.contains(objectType, "-") {
+	      objectType, _ = strings.replace(objectType, "-", "_", 1)
+	    }
+	    if otype, ok := reflect.enum_from_name(ObjectType, objectType); ok {
+	      append(&objects, Object{ x = f32(ox), y = f32(oy), type = otype})
+
+	    } else {
+	      fmt.eprintln("Failed to parse enum:", objectType)
+	    }
+	}
+
+	return objects
 }
 
 level_load :: proc(level_file: string) -> MapData {
@@ -123,5 +148,7 @@ level_load :: proc(level_file: string) -> MapData {
 
   // Build platforms
   map_data.platforms = build_platforms(raw_platforms)
+
+  map_data.objects = build_objects(raw_objects)
   return map_data
 }
