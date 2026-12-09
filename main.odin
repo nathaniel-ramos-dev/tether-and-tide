@@ -2,28 +2,21 @@
 package main
 
 import level "level_loader"
+import "config"
+import "player"
+
 import "core:fmt"
 import rl "vendor:raylib"
 
-// Global variables
-PROGRAM_NAME :: "Tether And Tide"
-WINDOW_WIDTH :: 800
-WINDOW_HEIGHT :: 600
-GRAVITY :: 930.0
-RESPAWN_POINT :: rl.Vector2{375, 334}
-
-Player :: struct {
-    position: rl.Vector2,
-    size: rl.Vector2,
-    move_spd: f32,
-    velocity: rl.Vector2,
-    on_ground: bool,
-    is_jumping: bool,
-    jump_force: f32,
-}
-
 main :: proc() {
-    rl.InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, PROGRAM_NAME)
+	game_config := config.Game_Config {
+	program_name = "Tether And Tide",
+	window_width = 800,
+	window_height = 600,
+
+	}
+
+    rl.InitWindow(game_config.window_width, game_config.window_height, game_config.program_name)
     defer rl.CloseWindow()
 
     rl.SetTargetFPS(60)
@@ -32,25 +25,19 @@ main :: proc() {
 
     // Load and create a camera 2d
     cam := rl.Camera2D{
-        rl.Vector2{WINDOW_WIDTH / 2.0, WINDOW_HEIGHT / 2.0},
+        rl.Vector2{f32(game_config.window_width) / 2.0, f32(game_config.window_height) / 2.0},
         rl.Vector2{0.0, 0.0},
         0.0,
         1.0,
     }
 
     // Initialize player
-    player := Player{
-        rl.Vector2{WINDOW_WIDTH / 2.0, WINDOW_HEIGHT / 2.0},
-        rl.Vector2{32, 32},
-        220.0,
-        rl.Vector2{0.0, 0.0},
-        false,
-        false,
-        500.0,
-    }
+    p := player.New(
+        f32(game_config.window_width) / 2.0, f32(game_config.window_height) / 2.0
+    )
 
     // Load a initial map data
-    current_level := level.Load("assets/level1.json")
+    current_level := level.New("assets/level1.json")
 
     for !rl.WindowShouldClose() {
         dt := rl.GetFrameTime()
@@ -59,171 +46,13 @@ main :: proc() {
         cam.zoom += rl.GetMouseWheelMove() * 0.1
         cam.zoom = rl.Clamp(cam.zoom, 0.8, 2.0)
 
-        // ------------------------------------
-        // HORIZONTAL MOVEMENT
-        // ------------------------------------
-
-        player.velocity.x = 0
-
-        if rl.IsKeyDown(rl.KeyboardKey.A) |
-           rl.IsKeyDown(rl.KeyboardKey.LEFT) {
-            player.velocity.x = -player.move_spd
-        } else if rl.IsKeyDown(rl.KeyboardKey.D) |
-                  rl.IsKeyDown(rl.KeyboardKey.RIGHT) {
-            player.velocity.x = player.move_spd
-        }
-
-        // Save the previous horizontal boundaries.
-        previous_left := player.position.x
-        previous_right := player.position.x + player.size.x
-
-        // Apply horizontal movement.
-        player.position.x += player.velocity.x * dt
-
-        // Calculate the new horizontal boundaries.
-        current_left := player.position.x
-        current_right := player.position.x + player.size.x
-
-        // Initiate checking for horizontal collision with the player and tiles.
-        for row, y in current_level.data.tiles {
-            for tile, x in current_level.data.tiles[y] {
-                if tile != .SOLID {
-                    continue
-                }
-
-                tile_rect := rl.Rectangle{
-                    x = f32(x) * current_level.data.tileSize,
-                    y = f32(y) * current_level.data.tileSize,
-                    width = current_level.data.tileSize,
-                    height = current_level.data.tileSize,
-                }
-
-                player_rect := rl.Rectangle{
-                    x = player.position.x,
-                    y = player.position.y,
-                    width = player.size.x,
-                    height = player.size.y,
-                }
-
-                overlapping := rl.CheckCollisionRecs(
-                    player_rect,
-                    tile_rect,
-                )
-
-                if !overlapping {
-                    continue
-                }
-
-                // Moving right: collide with the tile's left side.
-                if player.velocity.x > 0 &&
-                   previous_right <= tile_rect.x &&
-                   current_right >= tile_rect.x {
-
-                    player.position.x = tile_rect.x - player.size.x
-                    player.velocity.x = 0
-                } else if player.velocity.x < 0 &&
-                        previous_left >= tile_rect.x + tile_rect.width &&
-                        current_left <= tile_rect.x + tile_rect.width {
-
-                    player.position.x = tile_rect.x + tile_rect.width
-                    player.velocity.x = 0
-                }
-            }
-        }
-
-        // ------------------------------------
-        // JUMP INPUT
-        // ------------------------------------
-
-        // Check the previous grounded state before resetting it.
-        if player.on_ground &&
-           rl.IsKeyPressed(rl.KeyboardKey.SPACE) {
-
-            player.velocity.y = -player.jump_force
-            player.on_ground = false
-        }
-
-        // ------------------------------------
-        // VERTICAL MOVEMENT
-        // ------------------------------------
-
-        // Save previous vertical boundaries.
-        previous_top := player.position.y
-        previous_bottom := player.position.y + player.size.y
-
-        // Reset grounded state before collision detection.
-        player.on_ground = false
-
-        // Apply gravity and vertical movement.
-        player.velocity.y += GRAVITY * dt
-        player.position.y += player.velocity.y * dt
-
-        // Calculate current vertical boundaries.
-        current_top := player.position.y
-        current_bottom := player.position.y + player.size.y
-
-        // Initiate checking for vertical collision with the player and tiles.
-        for row, y in current_level.data.tiles {
-            for tile, x in current_level.data.tiles[y] {
-                if tile != .SOLID {
-                    continue
-                }
-
-                tile_rect := rl.Rectangle{
-                    x = f32(x) * current_level.data.tileSize,
-                    y = f32(y) * current_level.data.tileSize,
-                    width = current_level.data.tileSize,
-                    height = current_level.data.tileSize,
-                }
-
-                player_rect := rl.Rectangle{
-                    x = player.position.x,
-                    y = player.position.y,
-                    width = player.size.x,
-                    height = player.size.y,
-                }
-
-                overlapping := rl.CheckCollisionRecs(
-                    player_rect,
-                    tile_rect,
-                )
-
-                if !overlapping {
-                    continue
-                }
-
-                // Falling: collide with the tile's top.
-                if player.velocity.y > 0 &&
-                   previous_bottom <= tile_rect.y &&
-                   current_bottom >= tile_rect.y {
-
-                    player.position.y = tile_rect.y - player.size.y
-                    player.velocity.y = 0
-                    player.on_ground = true
-                } else if player.velocity.y < 0 &&
-                        previous_top >= tile_rect.y + tile_rect.height &&
-                        current_top <= tile_rect.y + tile_rect.height {
-
-                    player.position.y = tile_rect.y + tile_rect.height
-                    player.velocity.y = 0
-                }
-            }
-        }
-
-        // ------------------------------------
-        // RESPAWN
-        // ------------------------------------
-
-        if player.position.y > 1000 {
-            player.position = RESPAWN_POINT
-            player.velocity = rl.Vector2{0, 0}
-            player.on_ground = false
-        }
+        // Update player
+        player.Update(&p, dt, current_level)
 
         // Camera follows player center.
         cam.target = rl.Vector2{
-            player.position.x + player.size.x / 2.0,
-            player.position.y + player.size.y / 2.0,
+            p.position.x + p.size.x / 2.0,
+            p.position.y + p.size.y / 2.0,
         }
 
         // ------------------------------------
@@ -238,19 +67,16 @@ main :: proc() {
         // Draw current level
         level.Draw(current_level)
 
-        rl.DrawRectangleV(
-            player.position,
-            player.size,
-            rl.WHITE,
-        )
+        // Draw player
+        player.Draw(p)
 
         rl.EndMode2D()
 
         rl.DrawText(
             rl.TextFormat(
                 "%d %d",
-                i32(player.position.x),
-                i32(player.position.y),
+                i32(p.position.x),
+                i32(p.position.y),
             ),
             10,
             10,

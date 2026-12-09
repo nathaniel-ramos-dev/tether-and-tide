@@ -7,7 +7,7 @@ Level :: struct {
 	data: LevelData,
 }
 
-Load :: proc(data_file: string) -> Level {
+New :: proc(data_file: string) -> Level {
 	return Level{data = level_load(data_file)}
 }
 
