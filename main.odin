@@ -1,6 +1,7 @@
 
 package main
 
+import level "level_loader"
 import "core:fmt"
 import rl "vendor:raylib"
 
@@ -19,78 +20,6 @@ Player :: struct {
     on_ground: bool,
     is_jumping: bool,
     jump_force: f32,
-}
-
-draw_platforms :: proc(map_data: MapData) {
-	for platform in map_data.platforms {
-		platform_rect := rl.Rectangle{
-			x = platform.x * map_data.tileSize,
-			y = platform.y * map_data.tileSize,
-			width = platform.width,
-			height = 60
-		}
-		platform_color := rl.WHITE
-
-		switch platform.type {
-		case .GROUND:
-			platform_color = rl.BROWN
-		case .STATIC:
-			platform_color = rl.BLUE
-		case .MOVING:
-			platform_color = rl.RED
-		case .GAP_BRIDGE:
-			platform_color = rl.DARKBROWN
-		}
-
-		rl.DrawRectangleRec(platform_rect, platform_color)
-	}
-}
-
-draw_objects :: proc(map_data: MapData) {
-	for obj in map_data.objects {
-		obj_rect := rl.Rectangle{
-			x = obj.x * map_data.tileSize,
-			y = obj.y * map_data.tileSize,
-			width = map_data.tileSize,
-			height = map_data.tileSize
-		}
-		obj_color := rl.WHITE
-
-		switch obj.type {
-		case .START:
-			obj_color = rl.GREEN
-		case .EXIT:
-			obj_color = rl.BLUE
-		case .COLLECTIBLE:
-			obj_color = rl.YELLOW
-		case .HAZARD:
-			obj_color = rl.RED
-		case .CHECKPOINT:
-			obj_color = rl.BROWN
-		}
-
-		if obj.type == .COLLECTIBLE {
-			rl.DrawCircle(i32(obj_rect.x), i32(obj_rect.y), 10, obj_color)
-		} else if obj.type == .HAZARD {
-			v1 := rl.Vector2 {
-				obj_rect.x + obj_rect.width / 2,
-				obj_rect.y
-			}
-
-			v2 := rl.Vector2 {
-				obj_rect.x,
-				obj_rect.y + obj_rect.height
-			}
-			v3 := rl.Vector2 {
-				obj_rect.x + obj_rect.width,
-				obj_rect.y + obj_rect.height
-			}
-
-			rl.DrawTriangle(v1, v2, v3, obj_color)
-		} else {
-			rl.DrawRectangleRec(obj_rect, obj_color)
-		}
-	}
 }
 
 main :: proc() {
@@ -121,7 +50,7 @@ main :: proc() {
     }
 
     // Load a initial map data
-    map_data := level_load("assets/level1.json")
+    current_level := level.Load("assets/level1.json")
 
     for !rl.WindowShouldClose() {
         dt := rl.GetFrameTime()
@@ -156,17 +85,17 @@ main :: proc() {
         current_right := player.position.x + player.size.x
 
         // Initiate checking for horizontal collision with the player and tiles.
-        for row, y in map_data.tiles {
-            for tile, x in map_data.tiles[y] {
+        for row, y in current_level.data.tiles {
+            for tile, x in current_level.data.tiles[y] {
                 if tile != .SOLID {
                     continue
                 }
 
                 tile_rect := rl.Rectangle{
-                    x = f32(x) * map_data.tileSize,
-                    y = f32(y) * map_data.tileSize,
-                    width = map_data.tileSize,
-                    height = map_data.tileSize,
+                    x = f32(x) * current_level.data.tileSize,
+                    y = f32(y) * current_level.data.tileSize,
+                    width = current_level.data.tileSize,
+                    height = current_level.data.tileSize,
                 }
 
                 player_rect := rl.Rectangle{
@@ -234,17 +163,17 @@ main :: proc() {
         current_bottom := player.position.y + player.size.y
 
         // Initiate checking for vertical collision with the player and tiles.
-        for row, y in map_data.tiles {
-            for tile, x in map_data.tiles[y] {
+        for row, y in current_level.data.tiles {
+            for tile, x in current_level.data.tiles[y] {
                 if tile != .SOLID {
                     continue
                 }
 
                 tile_rect := rl.Rectangle{
-                    x = f32(x) * map_data.tileSize,
-                    y = f32(y) * map_data.tileSize,
-                    width = map_data.tileSize,
-                    height = map_data.tileSize,
+                    x = f32(x) * current_level.data.tileSize,
+                    y = f32(y) * current_level.data.tileSize,
+                    width = current_level.data.tileSize,
+                    height = current_level.data.tileSize,
                 }
 
                 player_rect := rl.Rectangle{
@@ -306,24 +235,8 @@ main :: proc() {
 
         rl.BeginMode2D(cam)
 
-        draw_objects(map_data)
-
-        draw_platforms(map_data)
-
-        for row, y in map_data.tiles {
-            for tile, x in map_data.tiles[y] {
-                if tile == .SOLID {
-                    tile_rect := rl.Rectangle{
-                        x = f32(x) * map_data.tileSize,
-                        y = f32(y) * map_data.tileSize,
-                        width = map_data.tileSize,
-                        height = map_data.tileSize,
-                    }
-
-                    rl.DrawRectangleRec(tile_rect, rl.WHITE)
-                }
-            }
-        }
+        // Draw current level
+        level.Draw(current_level)
 
         rl.DrawRectangleV(
             player.position,

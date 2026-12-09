@@ -1,4 +1,4 @@
-package main
+package level_loader
 
 import "core:strings"
 import "core:reflect"
@@ -30,7 +30,7 @@ Tile :: enum {
   EMPTY, SOLID
 }
 
-MapData :: struct {
+LevelData :: struct {
   width: f32,
   height: f32,
   tileSize: f32,
@@ -108,7 +108,7 @@ build_objects :: proc(raw_objects : json.Array) -> [dynamic]Object {
 	return objects
 }
 
-level_load :: proc(level_file: string) -> MapData {
+level_load :: proc(level_file: string) -> LevelData {
   json_data := load_data(level_file)
 
   defer json.destroy_value(json_data)
@@ -125,7 +125,7 @@ level_load :: proc(level_file: string) -> MapData {
   raw_platforms := root["platforms"].(json.Array)
   raw_objects := root["objects"].(json.Array)
 
-  map_data := MapData{
+  level_data := LevelData{
     platforms = make([dynamic]Platform),
     objects = make([dynamic]Object),
     tiles = make([dynamic][dynamic]Tile, 0),
@@ -143,12 +143,12 @@ level_load :: proc(level_file: string) -> MapData {
       value := raw_tile.(json.Float)
       append(&row, Tile(value))
     }
-    append(&map_data.tiles, row)
+    append(&level_data.tiles, row)
   }
 
   // Build platforms
-  map_data.platforms = build_platforms(raw_platforms)
+  level_data.platforms = build_platforms(raw_platforms)
 
-  map_data.objects = build_objects(raw_objects)
-  return map_data
+  level_data.objects = build_objects(raw_objects)
+  return level_data
 }
